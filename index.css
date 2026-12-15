@@ -12,7 +12,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  /* Desktop sets the content height below the window caption. */
   background: var(--detective-bg);
   color: var(--detective-text);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -20,6 +20,19 @@
   padding: 12px;
   gap: 12px;
   overflow: auto;
+}
+
+.detective-header,
+.detective-controls {
+  flex: none;
+}
+
+.detective-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
 }
 
 .detective-header {
@@ -56,13 +69,13 @@
 
 .detective-main {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   gap: 12px;
-  min-height: 0;
 }
 
 .detective-clues-section {
-  flex: 1 1 380px;
+  flex: 1 1 360px;
+  min-width: 0;
   background: var(--detective-card-bg);
   border-radius: 12px;
   border: 1px solid var(--detective-border);
@@ -71,7 +84,7 @@
   overflow: auto;
 }
 
-.section-subheading {
+.rule-detective-app .section-subheading {
   margin-top: 0;
   font-size: 1.05rem;
   color: var(--detective-accent);
@@ -79,14 +92,14 @@
   padding-bottom: 6px;
 }
 
-.clues-group-title {
+.rule-detective-app .clues-group-title {
   font-size: 0.85rem;
   font-weight: 700;
   margin: 12px 0 6px 0;
   color: #795548;
 }
 
-.clue-item {
+.rule-detective-app .clue-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -96,23 +109,24 @@
   font-size: 0.9rem;
 }
 
-.clue-item.fits-yes {
+.rule-detective-app .clue-item.fits-yes {
   background: #e8f5e9;
   border: 1px solid #a5d6a7;
 }
 
-.clue-item.fits-no {
+.rule-detective-app .clue-item.fits-no {
   background: #ffebee;
   border: 1px solid #ffcdd2;
 }
 
-.clue-icon {
+.rule-detective-app .clue-icon {
   font-weight: 800;
   font-size: 0.8rem;
 }
 
 .detective-workbench {
   flex: 1 1 420px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -125,26 +139,81 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-.hypothesis-title {
+.rule-detective-app .hypothesis-title {
   margin-top: 0;
   color: var(--detective-accent);
 }
 
-.hypothesis-instructions {
+.rule-detective-app .hypothesis-instructions {
   font-size: 0.9rem;
   color: #5d4037;
 }
 
-.rule-builder-box {
+.rule-detective-app .rule-builder-box {
   display: flex;
-  gap: 10px;
-  margin: 16px 0;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.detective-and {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--detective-accent);
+}
+
+.detective-hints,
+.detective-feedback {
+  background: var(--detective-accent-light);
+  color: var(--detective-accent);
+  padding: 8px;
+  border-radius: 6px;
+  font-size: .9rem;
+  margin: 4px 0;
+}
+
+.detective-feedback:empty {
+  display: none;
+}
+
+.detective-sample {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.detective-sample label {
+  display: grid;
+  gap: 3px;
+  text-transform: capitalize;
+}
+
+.rule-detective-app summary {
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: var(--detective-touch-target);
+  padding: 12px 4px;
+  font-weight: 600;
+}
+
+.rule-detective-app button:disabled {
+  cursor: default;
+  background: #ebe9e4;
+  color: #5c5652;
+}
+
+.rule-detective-app :is(button, select, summary):focus-visible {
+  outline: 3px solid #186698;
+  outline-offset: 1px;
 }
 
 .detective-select {
   flex: 1;
   min-height: var(--detective-touch-target);
-  padding: 6px 12px;
+  min-width: 0;
+  padding: 6px 4px;
+  color: var(--detective-text);
+  color-scheme: light;
   border-radius: 8px;
   border: 1px solid var(--detective-border);
   font-size: 1rem;
@@ -153,7 +222,7 @@
 
 .detective-btn {
   min-height: var(--detective-touch-target);
-  padding: 8px 16px;
+  padding: 8px;
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
@@ -181,9 +250,15 @@
 }
 
 .detective-controls {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: .8fr 1.2fr 1fr;
+}
+
+.detective-controls .detective-btn {
+  min-width: 0;
+  width: auto;
+  margin: 0;
 }
 
 .rule-detective-app[data-tier="phone"] {
@@ -202,11 +277,44 @@
 
 .rule-detective-app[data-tier="phone"] .detective-clues-section {
   flex: 0 0 auto;
-  max-height: 240px;
+  padding: 8px;
+}
+
+.rule-detective-app[data-tier="phone"] .detective-card {
+  padding: 10px;
+}
+
+.rule-detective-app[data-tier="phone"] .detective-stats {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rule-detective-app[data-tier="phone"] .detective-badge {
+  padding: 4px 7px;
+}
+
+.rule-detective-app[data-tier="phone"] .clue-item {
+  margin-bottom: 3px;
+  padding: 5px 7px;
+  font-size: .85rem;
+}
+
+.rule-detective-app[data-tier="phone"] .section-subheading,
+.rule-detective-app[data-tier="phone"] .hypothesis-title {
+  margin-bottom: 4px;
+}
+
+.rule-detective-app[data-tier="phone"] .hypothesis-instructions {
+  margin: 4px 0;
+}
+
+.rule-detective-app[data-tier="phone"] .detective-select {
+  font-size: .92rem;
+  padding-inline: 2px;
 }
 
 .rule-detective-app[data-tier="desktop"] .detective-clues-section {
-  flex: 0 0 380px;
+  flex: 0 1 42%;
 }
 
 .rule-detective-app[data-tier="desktop"] .detective-workbench {
@@ -232,12 +340,26 @@
   padding: 12px;
 }
 
-.learning-game-files { position: relative; font-size: .9rem; }
-.learning-game-files summary { cursor: pointer; padding: .45rem .6rem; }
-.learning-game-files[open] > div {
+.rule-detective-app .learning-game-files {
+  max-width: 100%;
+  min-width: 0;
+  font-size: .9rem;
+}
+.rule-detective-app .learning-game-files[open] > div {
   display: flex;
   flex-wrap: wrap;
   gap: .3rem;
 }
-.learning-game-files button { min-height: 2rem; }
-.learning-game-files [role="status"] { display: block; overflow-wrap: anywhere; }
+.rule-detective-app .learning-game-files button {
+  min-height: var(--detective-touch-target);
+  min-width: var(--detective-touch-target);
+}
+.rule-detective-app .learning-game-files [role="status"] {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.detective-guess {
+  font-size: .9rem;
+  padding-block: 4px;
+}

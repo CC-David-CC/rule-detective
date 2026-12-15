@@ -183,11 +183,21 @@ function randomCard(rng) {
   return Object.fromEntries(ATTRIBUTE_NAMES.map(attribute => [attribute, rng.pick(ATTRIBUTES[attribute])]));
 }
 
+// A rare seed can run out of random attempts. Finish from the finite deck
+// without changing the RNG sequence for previously successful sessions.
+function* deck(index = 0, card = {}) {
+  if (index === ATTRIBUTE_NAMES.length) {
+    yield card;
+    return;
+  }
+  const attribute = ATTRIBUTE_NAMES[index];
+  for (const value of ATTRIBUTES[attribute]) yield* deck(index + 1, {...card, [attribute]: value});
+}
+
 function makeExamples(rule, rng, difficulty) {
   const examples = [];
   const seen = new Set();
-  for (let count = 0; count < 100 && examples.length < 4; count++) {
-    const card = randomCard(rng);
+  function consider(card) {
     const key = JSON.stringify(card);
     const fits = ruleMatches(rule, card);
     const fitCount = examples.filter(example => example.fits).length;
@@ -196,7 +206,14 @@ function makeExamples(rule, rng, difficulty) {
       examples.push({card, fits});
     }
   }
-  if (examples.filter(example => example.fits).length !== 2) throw Error("Could not generate balanced rule examples.");
+  for (let count = 0; count < 100 && examples.length < 4; count++) consider(randomCard(rng));
+  if (examples.length < 4) {
+    for (const card of deck()) {
+      consider(card);
+      if (examples.length === 4) break;
+    }
+  }
+  if (examples.length !== 4) throw Error("Could not generate balanced rule examples.");
   if (difficulty === 3) {
     const seenCards = new Set(examples.map(example => JSON.stringify(example.card)));
     let nearMiss = null;
@@ -204,6 +221,14 @@ function makeExamples(rule, rng, difficulty) {
       const card = randomCard(rng);
       if (seenCards.has(JSON.stringify(card))) continue;
       if (!ruleMatches(rule, card) && matchedPredicateCount(rule, card) === 1) nearMiss = {card, fits: false};
+    }
+    if (!nearMiss) {
+      for (const card of deck()) {
+        if (!seenCards.has(JSON.stringify(card)) && matchedPredicateCount(rule, card) === 1) {
+          nearMiss = {card, fits: false};
+          break;
+        }
+      }
     }
     if (!nearMiss) throw Error("Could not generate a near-miss rule example.");
     examples.push(nearMiss);
@@ -226,8 +251,12 @@ function matchedPredicateCount(rule, card) {
 }
 
 function canonicalRule(rule) {
-  return JSON.stringify([...rule].sort((left, right) =>
-    `${left.attribute}:${left.operator}:${left.value}`.localeCompare(`${right.attribute}:${right.operator}:${right.value}`)));
+  // Compare the sets of allowed values, including equivalent binary
+  // descriptions such as "not small" and "large". Key order is immaterial.
+  return JSON.stringify(rule.map(predicate => [
+    predicate.attribute,
+    ATTRIBUTES[predicate.attribute].filter(value => predicateMatches(predicate, {[predicate.attribute]: value})),
+  ]).sort(([a], [b]) => a.localeCompare(b)));
 }
 
 function canonicalPredicate(predicate) {
@@ -264,6 +293,7 @@ function validatePayload(state) {
     !Array.isArray(state.hintReveals) || state.hintReveals.length > 2 ||
     !integer(state.hintsUsed, 0, 2)) throw Error("Invalid Rule Detective snapshot.");
   validateRule(state.rule, state.difficulty);
+  if (state.rule.length !== (state.difficulty === 1 ? 1 : 2)) throw Error("Incomplete hidden rule.");
   for (const example of state.examples) {
     if (!exactKeys(example, ["card", "fits"]) || typeof example.fits !== "boolean") throw Error("Invalid rule example.");
     validateCard(example.card);
@@ -280,7 +310,7 @@ function validatePayload(state) {
   for (const guess of state.guesses) validateRule(guess, state.difficulty);
   if (state.hintsUsed !== state.hintReveals.length) throw Error("Hint state does not match hint count.");
   for (const predicate of state.hintReveals) {
-    if (!state.rule.some(rulePredicate => canonicalPredicate(rulePredicate) === canonicalPredicate(predicate))) {
+    if (!exactKeys(predicate, ["attribute", "operator", "value"]) || !state.rule.some(rulePredicate => canonicalPredicate(rulePredicate) === canonicalPredicate(predicate))) {
       throw Error("Revealed predicate is not part of the rule.");
     }
   }

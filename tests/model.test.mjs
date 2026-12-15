@@ -93,3 +93,34 @@ test("malformed grammar, changed examples, and invalid budgets are rejected", ()
     assert.throws(() => RuleDetectiveSession.fromSave(JSON.stringify(broken)));
   }
 });
+
+test("balanced generation completes when the random trial cap is reached", () => {
+  const session = new RuleDetectiveSession("s-51097", 2);
+  assert.equal(session.examples.filter(x => x.fits).length, 2);
+  assert.equal(session.examples.length, 4);
+  assert.equal(new Set(session.examples.map(x => JSON.stringify(x.card))).size, 4);
+  const repeated = new RuleDetectiveSession("s-51097", 2);
+  assert.equal(session.encodeSave(), repeated.encodeSave());
+  assert.equal(RuleDetectiveSession.fromSave(session.encodeSave()).guess(session.rule), true);
+});
+
+test("property order and equivalent binary predicates do not cost a guess", () => {
+  const session = Array.from({length: 40}, (_, i) => new RuleDetectiveSession('op-' + i, 3))
+    .find(s => s.rule.some(p => p.attribute === 'size'));
+  const equivalent = session.rule.reverse().map(({value, attribute, operator}) =>
+    attribute !== 'size' ? {operator, value, attribute} : {
+      attribute, value: value === 'small' ? 'large' : 'small', operator: operator === 'eq' ? 'neq' : 'eq',
+    });
+  assert.equal(session.guess(equivalent), true);
+  assert.equal(RuleDetectiveSession.fromSave(session.encodeSave()).phase, "done");
+});
+
+test("legacy single-condition misses can still recover a two-condition case", () => {
+  const s = new RuleDetectiveSession('legacy');
+  assert.equal(s.guess([s.rule[0]]), false);
+  const restored = RuleDetectiveSession.fromSave(s.encodeSave());
+  assert.equal(restored.guess(s.rule), true);
+  const incomplete = JSON.parse(s.encodeSave());
+  incomplete.payload.rule.pop();
+  assert.throws(() => RuleDetectiveSession.fromSave(JSON.stringify(incomplete)), /Incomplete hidden rule/);
+});
